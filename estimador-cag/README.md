@@ -426,6 +426,11 @@ y 50) → `{"query", "k", "search_time_ms", "results": [{"chunk_id", "document_i
 "chunk_type", "content", "distance", "metadata"}]}`, ordenados por distancia coseno
 ascendente. La query se embebe con el mismo modelo que la ingesta. La salida de
 `query_examples.py` contra el corpus está en [`output_examples.txt`](output_examples.txt).
+Lo que se ve en ella: la query directa y su reformulación dan el mismo top-1
+(`BUD-2024-001::AUTH-001`, distancia ~0,41), así que el modelo captura el significado y
+no solo las palabras. La query de otro dominio no baja de 0,57. Y el contexto del
+proyecto que se antepone a cada chunk pesa mucho: los cuatro componentes de
+`BUD-2024-001` (incluidas las notificaciones push) ocupan el top-4 de la primera query.
 
 Un detalle del ORM: `metadata` es un nombre reservado en las clases declarativas de
 SQLAlchemy, así que el atributo se llama `meta` (`Chunk.meta`) y la columna sigue siendo
