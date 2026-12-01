@@ -1,859 +1,710 @@
 [
   {
-    "budget_id": "BUD-2024-014",
-    "client_metadata": {
-      "name": "FintechCorp",
-      "sector": "finance",
-      "country": "ES"
-    },
+    "budget_id": "BUD-2024-001",
+    "client_metadata": { "name": "FintechCorp", "sector": "finance", "country": "ES" },
     "project_summary": "Mobile banking API with OAuth 2.0 authentication and PSD2 compliance",
     "main_technology": "ruby_on_rails",
     "year": 2024,
-    "total_estimated_hours": 330,
+    "total_estimated_hours": 480,
     "components": [
       {
         "component_id": "AUTH-001",
         "name": "OAuth 2.0 authentication backend",
         "description": "Implementation of OAuth 2.0 flows (authorization code, refresh token) with JWT-based session management, multi-tenant token isolation, and rate limiting per client.",
-        "tech_stack": [
-          "ruby_on_rails",
-          "postgresql",
-          "redis"
-        ],
+        "tech_stack": ["ruby_on_rails", "postgresql", "redis"],
         "estimated_hours": 120,
         "complexity": "high",
         "dependencies": []
       },
       {
         "component_id": "PSD2-002",
-        "name": "PSD2 open banking consent management",
-        "description": "Consent lifecycle for third-party providers: creation, 90-day renewal, revocation, and a strong customer authentication challenge for every account-information request.",
-        "tech_stack": [
-          "ruby_on_rails",
-          "postgresql"
-        ],
-        "estimated_hours": 90,
+        "name": "PSD2 open banking connectors",
+        "description": "Account information and payment initiation endpoints compliant with PSD2/Berlin Group, including strong customer authentication (SCA) and consent management.",
+        "tech_stack": ["ruby_on_rails", "postgresql"],
+        "estimated_hours": 160,
         "complexity": "high",
-        "dependencies": [
-          "AUTH-001"
-        ]
+        "dependencies": ["AUTH-001"]
       },
       {
         "component_id": "TXN-003",
-        "name": "Transaction history and categorization API",
-        "description": "Paginated transaction history endpoints with server-side filtering by date and amount, and rule-based categorization of merchants.",
-        "tech_stack": [
-          "ruby_on_rails",
-          "postgresql"
-        ],
-        "estimated_hours": 80,
+        "name": "Transaction ledger service",
+        "description": "Double-entry transaction ledger with idempotent writes, daily reconciliation jobs and an audit trail of every balance change.",
+        "tech_stack": ["ruby_on_rails", "postgresql", "sidekiq"],
+        "estimated_hours": 140,
         "complexity": "medium",
-        "dependencies": [
-          "AUTH-001"
-        ]
+        "dependencies": ["AUTH-001"]
       },
       {
         "component_id": "NOTIF-004",
-        "name": "Push notification service for payment alerts",
-        "description": "Delivers push notifications through FCM and APNs when a payment is received or a card is blocked, with per-user notification preferences.",
-        "tech_stack": [
-          "ruby_on_rails",
-          "sidekiq",
-          "redis"
-        ],
-        "estimated_hours": 40,
+        "name": "Push and email notifications",
+        "description": "Event-driven notifications for transaction alerts and security events delivered via APNs/FCM and transactional email.",
+        "tech_stack": ["ruby_on_rails", "redis"],
+        "estimated_hours": 60,
         "complexity": "low",
-        "dependencies": []
+        "dependencies": ["TXN-003"]
       }
     ]
   },
   {
-    "budget_id": "BUD-2023-007",
-    "client_metadata": {
-      "name": "PayFlow",
-      "sector": "finance",
-      "country": "DE"
-    },
-    "project_summary": "Payment orchestration platform with multi-acquirer routing and settlement reporting",
+    "budget_id": "BUD-2024-002",
+    "client_metadata": { "name": "LendFast", "sector": "finance", "country": "MX" },
+    "project_summary": "Automated loan origination platform with credit scoring and e-signature",
     "main_technology": "python_django",
-    "year": 2023,
-    "total_estimated_hours": 390,
+    "year": 2024,
+    "total_estimated_hours": 520,
     "components": [
       {
-        "component_id": "ROUTE-001",
-        "name": "Acquirer routing engine",
-        "description": "Rule engine that chooses the acquirer for each payment by card scheme, currency, amount and acquirer success rate, with automatic failover when an acquirer times out.",
-        "tech_stack": [
-          "python_django",
-          "postgresql",
-          "redis"
-        ],
-        "estimated_hours": 140,
+        "component_id": "SCORE-001",
+        "name": "Credit scoring engine",
+        "description": "Rules-and-model based credit scoring service that ingests bureau data and bank statements, returning a risk band and recommended limit with full explainability logs.",
+        "tech_stack": ["python_django", "celery", "postgresql"],
+        "estimated_hours": 200,
         "complexity": "high",
         "dependencies": []
       },
       {
-        "component_id": "WEBHK-002",
-        "name": "Webhook delivery with retries and signing",
-        "description": "Outbound webhooks to merchants with HMAC signatures, exponential retry for 48 hours and a replay endpoint for failed deliveries.",
-        "tech_stack": [
-          "python_django",
-          "celery",
-          "redis"
-        ],
-        "estimated_hours": 60,
+        "component_id": "ORIG-002",
+        "name": "Loan origination workflow",
+        "description": "Configurable application workflow with KYC checks, document upload, underwriting queue and automatic decisioning thresholds.",
+        "tech_stack": ["python_django", "postgresql"],
+        "estimated_hours": 180,
         "complexity": "medium",
+        "dependencies": ["SCORE-001"]
+      },
+      {
+        "component_id": "SIGN-003",
+        "name": "E-signature integration",
+        "description": "Integration with a qualified e-signature provider for legally binding loan contracts, including webhook handling and signed-document archival.",
+        "tech_stack": ["python_django"],
+        "estimated_hours": 80,
+        "complexity": "low",
+        "dependencies": ["ORIG-002"]
+      },
+      {
+        "component_id": "REPORT-004",
+        "name": "Regulatory reporting export",
+        "description": "Scheduled export of portfolio metrics and delinquency reports in regulator-mandated formats.",
+        "tech_stack": ["python_django", "pandas"],
+        "estimated_hours": 60,
+        "complexity": "low",
+        "dependencies": ["ORIG-002"]
+      }
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-003",
+    "client_metadata": { "name": "PayBridge", "sector": "finance", "country": "GB" },
+    "project_summary": "Real-time payments gateway with fraud detection and reconciliation",
+    "main_technology": "java_spring",
+    "year": 2023,
+    "total_estimated_hours": 600,
+    "components": [
+      {
+        "component_id": "GATE-001",
+        "name": "Payment gateway core",
+        "description": "High-throughput payment authorization and capture service with idempotency keys, retry semantics and pluggable acquirer adapters.",
+        "tech_stack": ["java_spring", "kafka", "postgresql"],
+        "estimated_hours": 220,
+        "complexity": "high",
         "dependencies": []
+      },
+      {
+        "component_id": "FRAUD-002",
+        "name": "Real-time fraud detection",
+        "description": "Streaming fraud scoring on the authorization path using velocity rules and a gradient-boosted model served with sub-50ms latency.",
+        "tech_stack": ["java_spring", "kafka", "redis"],
+        "estimated_hours": 200,
+        "complexity": "high",
+        "dependencies": ["GATE-001"]
       },
       {
         "component_id": "RECON-003",
-        "name": "Daily settlement reconciliation job",
-        "description": "Nightly job that matches acquirer settlement files against internal ledger entries and flags missing, duplicated or mismatched payments.",
-        "tech_stack": [
-          "python_django",
-          "postgresql",
-          "celery"
-        ],
-        "estimated_hours": 100,
-        "complexity": "high",
-        "dependencies": [
-          "ROUTE-001"
-        ]
+        "name": "Settlement reconciliation",
+        "description": "Daily settlement file ingestion and three-way reconciliation between gateway, acquirer and ledger with exception queues.",
+        "tech_stack": ["java_spring", "postgresql"],
+        "estimated_hours": 120,
+        "complexity": "medium",
+        "dependencies": ["GATE-001"]
       },
       {
         "component_id": "DASH-004",
-        "name": "Merchant dashboard with settlement reports",
-        "description": "React dashboard where merchants browse payments, download settlement reports as CSV and manage API keys.",
-        "tech_stack": [
-          "react",
-          "python_django"
-        ],
-        "estimated_hours": 90,
-        "complexity": "medium",
-        "dependencies": []
-      }
-    ]
-  },
-  {
-    "budget_id": "BUD-2022-031",
-    "client_metadata": {
-      "name": "LendWise",
-      "sector": "finance",
-      "country": "PT"
-    },
-    "project_summary": "Online loan origination portal with credit scoring integration",
-    "main_technology": "java_spring",
-    "year": 2022,
-    "total_estimated_hours": 240,
-    "components": [
-      {
-        "component_id": "KYC-001",
-        "name": "KYC document upload and verification workflow",
-        "description": "Applicants upload identity documents and proof of income; an automated OCR step extracts the data and sends doubtful cases to a manual review queue for analysts.",
-        "tech_stack": [
-          "java_spring",
-          "postgresql",
-          "s3"
-        ],
-        "estimated_hours": 110,
-        "complexity": "high",
-        "dependencies": []
-      },
-      {
-        "component_id": "SCORE-002",
-        "name": "Credit scoring service integration",
-        "description": "Integration with two credit bureau APIs, normalization of the returned scores and a configurable decision rule that approves, rejects or refers an application.",
-        "tech_stack": [
-          "java_spring",
-          "kafka"
-        ],
-        "estimated_hours": 70,
-        "complexity": "medium",
-        "dependencies": [
-          "KYC-001"
-        ]
-      },
-      {
-        "component_id": "CONTRACT-003",
-        "name": "E-signature and contract generation",
-        "description": "Generates the loan contract as a PDF from a template and sends it for qualified electronic signature through a third-party provider.",
-        "tech_stack": [
-          "java_spring",
-          "docusign_api"
-        ],
+        "name": "Merchant dashboard",
+        "description": "Merchant-facing dashboard for transaction search, refunds and payout tracking.",
+        "tech_stack": ["react", "java_spring"],
         "estimated_hours": 60,
-        "complexity": "medium",
-        "dependencies": [
-          "SCORE-002"
-        ]
-      }
-    ]
-  },
-  {
-    "budget_id": "BUD-2025-003",
-    "client_metadata": {
-      "name": "TrustLedger",
-      "sector": "finance",
-      "country": "FR"
-    },
-    "project_summary": "Internal ledger modernization: database migration, regulatory reporting and audit trail",
-    "main_technology": "java_spring",
-    "year": 2025,
-    "total_estimated_hours": 300,
-    "components": [
-      {
-        "component_id": "MIGR-001",
-        "name": "Legacy ledger database migration",
-        "description": "Migrate the general ledger from MySQL 5.7 to PostgreSQL using logical replication and a cut-over window under five minutes, with row-level checksums to verify the copy.",
-        "tech_stack": [
-          "postgresql",
-          "mysql",
-          "debezium"
-        ],
-        "estimated_hours": 130,
-        "complexity": "high",
-        "dependencies": []
-      },
-      {
-        "component_id": "REPORT-002",
-        "name": "Regulatory reporting export",
-        "description": "Monthly regulatory reports generated as CSV and XBRL files from ledger balances, with a validation step against the supervisor's schema.",
-        "tech_stack": [
-          "java_spring",
-          "postgresql"
-        ],
-        "estimated_hours": 80,
-        "complexity": "medium",
-        "dependencies": [
-          "MIGR-001"
-        ]
-      },
-      {
-        "component_id": "AUDIT-003",
-        "name": "Immutable audit trail for ledger changes",
-        "description": "Append-only audit log of every ledger change with user, timestamp and before/after values, protected against tampering with hash chaining.",
-        "tech_stack": [
-          "java_spring",
-          "postgresql"
-        ],
-        "estimated_hours": 90,
-        "complexity": "high",
-        "dependencies": [
-          "MIGR-001"
-        ]
-      }
-    ]
-  },
-  {
-    "budget_id": "BUD-2024-021",
-    "client_metadata": {
-      "name": "ShopNova",
-      "sector": "ecommerce",
-      "country": "ES"
-    },
-    "project_summary": "Headless e-commerce storefront for a ceramics brand with Stripe checkout",
-    "main_technology": "react_nextjs",
-    "year": 2024,
-    "total_estimated_hours": 270,
-    "components": [
-      {
-        "component_id": "FRONT-001",
-        "name": "Server-rendered storefront and product search",
-        "description": "Next.js storefront with server-side rendering for category and product pages, image optimization and a typo-tolerant product search.",
-        "tech_stack": [
-          "react_nextjs",
-          "typescript",
-          "algolia"
-        ],
-        "estimated_hours": 110,
-        "complexity": "medium",
-        "dependencies": []
-      },
-      {
-        "component_id": "CHECK-002",
-        "name": "Stripe checkout and payment intents flow",
-        "description": "Checkout with Stripe payment intents, 3D Secure handling, saved cards for returning customers and webhook-based order confirmation.",
-        "tech_stack": [
-          "react_nextjs",
-          "stripe",
-          "node"
-        ],
-        "estimated_hours": 70,
-        "complexity": "medium",
-        "dependencies": [
-          "FRONT-001"
-        ]
-      },
-      {
-        "component_id": "CART-003",
-        "name": "Persistent cart and promo code engine",
-        "description": "Cart that survives across devices for logged-in users and a promo code engine supporting percentage, fixed-amount and free-shipping rules with usage limits.",
-        "tech_stack": [
-          "react_nextjs",
-          "postgresql"
-        ],
-        "estimated_hours": 60,
-        "complexity": "medium",
-        "dependencies": [
-          "FRONT-001"
-        ]
-      },
-      {
-        "component_id": "SEO-004",
-        "name": "SEO and structured data",
-        "description": "Schema.org product markup, XML sitemaps, canonical URLs and redirects for the legacy catalogue URLs.",
-        "tech_stack": [
-          "react_nextjs"
-        ],
-        "estimated_hours": 30,
         "complexity": "low",
-        "dependencies": [
-          "FRONT-001"
-        ]
+        "dependencies": ["GATE-001"]
       }
     ]
   },
   {
-    "budget_id": "BUD-2023-018",
-    "client_metadata": {
-      "name": "UrbanThreads",
-      "sector": "ecommerce",
-      "country": "GB"
-    },
-    "project_summary": "Fashion marketplace with multi-vendor catalogue and vendor payouts",
-    "main_technology": "nodejs_express",
-    "year": 2023,
-    "total_estimated_hours": 350,
+    "budget_id": "BUD-2024-004",
+    "client_metadata": { "name": "WealthGrow", "sector": "finance", "country": "US" },
+    "project_summary": "Robo-advisor portfolio rebalancing platform",
+    "main_technology": "python_fastapi",
+    "year": 2024,
+    "total_estimated_hours": 340,
     "components": [
       {
-        "component_id": "VENDOR-001",
-        "name": "Vendor onboarding and catalogue import",
-        "description": "Self-service vendor onboarding with bank-account verification and bulk product import from CSV files, including image download and validation errors per row.",
-        "tech_stack": [
-          "nodejs_express",
-          "postgresql",
-          "s3"
-        ],
+        "component_id": "PORT-001",
+        "name": "Portfolio optimization service",
+        "description": "Mean-variance optimization and drift-based rebalancing engine that proposes trades to bring client portfolios back to target allocations.",
+        "tech_stack": ["python_fastapi", "postgresql"],
+        "estimated_hours": 160,
+        "complexity": "high",
+        "dependencies": []
+      },
+      {
+        "component_id": "MKT-002",
+        "name": "Market data ingestion",
+        "description": "Scheduled ingestion of end-of-day prices and corporate actions from a market data vendor with caching and gap detection.",
+        "tech_stack": ["python_fastapi", "redis"],
         "estimated_hours": 100,
         "complexity": "medium",
         "dependencies": []
       },
       {
-        "component_id": "SEARCH-002",
-        "name": "Faceted product search",
-        "description": "Elasticsearch-based search with facets for size, colour, brand and price, synonyms for fashion terms and ranking boosts for in-stock items.",
-        "tech_stack": [
-          "elasticsearch",
-          "nodejs_express"
-        ],
-        "estimated_hours": 120,
-        "complexity": "high",
-        "dependencies": [
-          "VENDOR-001"
-        ]
-      },
-      {
-        "component_id": "ORDER-003",
-        "name": "Order splitting and vendor payouts",
-        "description": "Splits a customer order into one sub-order per vendor, tracks shipment per vendor and pays vendors weekly through Stripe Connect, net of commission.",
-        "tech_stack": [
-          "nodejs_express",
-          "stripe_connect",
-          "postgresql"
-        ],
-        "estimated_hours": 130,
-        "complexity": "high",
-        "dependencies": [
-          "VENDOR-001"
-        ]
-      }
-    ]
-  },
-  {
-    "budget_id": "BUD-2022-009",
-    "client_metadata": {
-      "name": "FreshCart",
-      "sector": "ecommerce",
-      "country": "IT"
-    },
-    "project_summary": "Grocery delivery app with delivery slot booking and warehouse integration",
-    "main_technology": "php_laravel",
-    "year": 2022,
-    "total_estimated_hours": 300,
-    "components": [
-      {
-        "component_id": "SLOT-001",
-        "name": "Delivery slot booking with capacity limits",
-        "description": "Customers choose a one-hour delivery slot; capacity per zone and per slot is enforced and slots are held for ten minutes during checkout.",
-        "tech_stack": [
-          "php_laravel",
-          "mysql",
-          "redis"
-        ],
-        "estimated_hours": 70,
-        "complexity": "medium",
-        "dependencies": []
-      },
-      {
-        "component_id": "INV-002",
-        "name": "Real-time inventory sync with the warehouse system",
-        "description": "Two-way synchronization of stock levels with the warehouse management system every minute, with substitution suggestions when an item runs out.",
-        "tech_stack": [
-          "php_laravel",
-          "rabbitmq",
-          "mysql"
-        ],
-        "estimated_hours": 110,
-        "complexity": "high",
-        "dependencies": []
-      },
-      {
-        "component_id": "DRIVER-003",
-        "name": "Driver mobile app with route assignment",
-        "description": "Mobile app for drivers showing the assigned route, delivery proof by photo and signature, and live position updates to the customer.",
-        "tech_stack": [
-          "flutter",
-          "php_laravel"
-        ],
-        "estimated_hours": 120,
-        "complexity": "high",
-        "dependencies": [
-          "SLOT-001"
-        ]
-      }
-    ]
-  },
-  {
-    "budget_id": "BUD-2025-011",
-    "client_metadata": {
-      "name": "GadgetHub",
-      "sector": "ecommerce",
-      "country": "NL"
-    },
-    "project_summary": "Product recommendations and email marketing automation for an electronics retailer",
-    "main_technology": "python_django",
-    "year": 2025,
-    "total_estimated_hours": 190,
-    "components": [
-      {
-        "component_id": "REC-001",
-        "name": "Collaborative filtering recommendation widget",
-        "description": "Batch-trained item-to-item collaborative filtering model served through an API, with a recommendation widget on product and cart pages and a popularity fallback for new visitors.",
-        "tech_stack": [
-          "python_django",
-          "scikit_learn",
-          "redis"
-        ],
-        "estimated_hours": 90,
-        "complexity": "high",
-        "dependencies": []
-      },
-      {
-        "component_id": "MAIL-002",
-        "name": "Mailchimp audience sync and abandoned cart emails",
-        "description": "Hourly sync of customer segments to Mailchimp and a three-step abandoned cart email flow triggered from cart events.",
-        "tech_stack": [
-          "python_django",
-          "mailchimp_api",
-          "celery"
-        ],
-        "estimated_hours": 40,
+        "component_id": "ONB-003",
+        "name": "Client onboarding and risk profiling",
+        "description": "Questionnaire-driven risk profiling that maps a client to a model portfolio and persists the suitability record.",
+        "tech_stack": ["python_fastapi", "postgresql"],
+        "estimated_hours": 80,
         "complexity": "low",
-        "dependencies": []
-      },
-      {
-        "component_id": "AB-003",
-        "name": "A/B testing framework for storefront banners",
-        "description": "Server-side experiment assignment, event tracking and a simple results page with conversion rate and significance for homepage banner variants.",
-        "tech_stack": [
-          "python_django",
-          "postgresql"
-        ],
-        "estimated_hours": 60,
-        "complexity": "medium",
-        "dependencies": []
-      }
-    ]
-  },
-  {
-    "budget_id": "BUD-2023-025",
-    "client_metadata": {
-      "name": "MediCare Clinics",
-      "sector": "healthcare",
-      "country": "ES"
-    },
-    "project_summary": "Patient portal with appointment booking and HL7 FHIR integration for a private clinic network",
-    "main_technology": "dotnet",
-    "year": 2023,
-    "total_estimated_hours": 350,
-    "components": [
-      {
-        "component_id": "PORTAL-001",
-        "name": "Patient portal with secure login and appointment booking",
-        "description": "Patients sign in with two-factor authentication, see upcoming visits and book, move or cancel appointments with their doctor according to the clinic calendars.",
-        "tech_stack": [
-          "dotnet",
-          "sql_server",
-          "angular"
-        ],
-        "estimated_hours": 130,
-        "complexity": "medium",
-        "dependencies": []
-      },
-      {
-        "component_id": "FHIR-002",
-        "name": "HL7 FHIR integration with the hospital EHR",
-        "description": "Reads and writes patients, appointments and lab observations through the hospital's HL7 FHIR R4 API, with mapping tables between clinic codes and FHIR resources.",
-        "tech_stack": [
-          "dotnet",
-          "hl7_fhir"
-        ],
-        "estimated_hours": 150,
-        "complexity": "high",
-        "dependencies": [
-          "PORTAL-001"
-        ]
-      },
-      {
-        "component_id": "GDPR-003",
-        "name": "GDPR consent and data subject request workflows",
-        "description": "Consent capture with versioned privacy notices, plus self-service export and deletion requests that are tracked until completed within the legal deadline.",
-        "tech_stack": [
-          "dotnet",
-          "sql_server"
-        ],
-        "estimated_hours": 70,
-        "complexity": "medium",
-        "dependencies": [
-          "PORTAL-001"
-        ]
+        "dependencies": ["PORT-001"]
       }
     ]
   },
   {
     "budget_id": "BUD-2024-005",
-    "client_metadata": {
-      "name": "TeleHealth Plus",
-      "sector": "healthcare",
-      "country": "PT"
-    },
-    "project_summary": "Telemedicine platform for video consultations, e-prescriptions and insurance billing",
-    "main_technology": "nodejs_express",
+    "client_metadata": { "name": "ShopSphere", "sector": "ecommerce", "country": "ES" },
+    "project_summary": "Headless e-commerce storefront with personalized recommendations",
+    "main_technology": "node",
     "year": 2024,
-    "total_estimated_hours": 300,
+    "total_estimated_hours": 460,
     "components": [
       {
-        "component_id": "VIDEO-001",
-        "name": "WebRTC video consultation with waiting room",
-        "description": "Browser-based video consultations over WebRTC with a virtual waiting room, TURN fallback for restrictive networks and automatic reconnection when bandwidth drops.",
-        "tech_stack": [
-          "nodejs_express",
-          "webrtc",
-          "redis"
-        ],
-        "estimated_hours": 140,
-        "complexity": "high",
+        "component_id": "CATALOG-001",
+        "name": "Product catalog API",
+        "description": "GraphQL catalog API with faceted search, inventory availability and multi-currency pricing backed by Elasticsearch.",
+        "tech_stack": ["node", "graphql", "elasticsearch"],
+        "estimated_hours": 150,
+        "complexity": "medium",
         "dependencies": []
       },
       {
-        "component_id": "RX-002",
-        "name": "Electronic prescription generation and pharmacy sharing",
-        "description": "Doctors issue signed electronic prescriptions during the consultation and the patient shares them with a pharmacy through a one-time link.",
-        "tech_stack": [
-          "nodejs_express",
-          "postgresql"
-        ],
-        "estimated_hours": 100,
+        "component_id": "CART-002",
+        "name": "Cart and checkout service",
+        "description": "Stateless cart service with promotion engine, tax calculation and a checkout orchestration that integrates the payment provider.",
+        "tech_stack": ["node", "redis", "postgresql"],
+        "estimated_hours": 140,
         "complexity": "high",
-        "dependencies": [
-          "VIDEO-001"
-        ]
+        "dependencies": ["CATALOG-001"]
       },
       {
-        "component_id": "BILL-003",
-        "name": "Insurance billing export",
-        "description": "Monthly export of completed consultations in each insurer's required format, with validation errors reported before submission.",
-        "tech_stack": [
-          "nodejs_express",
-          "postgresql"
-        ],
-        "estimated_hours": 60,
+        "component_id": "RECO-003",
+        "name": "Personalized recommendations",
+        "description": "Collaborative-filtering recommendations served from a feature store and exposed as a low-latency API for product and cart pages.",
+        "tech_stack": ["node", "redis"],
+        "estimated_hours": 110,
         "complexity": "medium",
-        "dependencies": [
-          "RX-002"
-        ]
+        "dependencies": ["CATALOG-001"]
+      },
+      {
+        "component_id": "STORE-004",
+        "name": "Storefront PWA",
+        "description": "Progressive web app storefront consuming the headless APIs with server-side rendering for SEO.",
+        "tech_stack": ["next_js", "react"],
+        "estimated_hours": 60,
+        "complexity": "low",
+        "dependencies": ["CART-002"]
       }
     ]
   },
   {
-    "budget_id": "BUD-2022-017",
-    "client_metadata": {
-      "name": "LabResults",
-      "sector": "healthcare",
-      "country": "DE"
-    },
-    "project_summary": "Laboratory results delivery and critical value alerting for a hospital laboratory",
-    "main_technology": "java_spring",
-    "year": 2022,
-    "total_estimated_hours": 200,
+    "budget_id": "BUD-2024-006",
+    "client_metadata": { "name": "MarketMingle", "sector": "ecommerce", "country": "DE" },
+    "project_summary": "Multi-vendor marketplace with vendor payouts and dispute handling",
+    "main_technology": "ruby_on_rails",
+    "year": 2023,
+    "total_estimated_hours": 540,
     "components": [
       {
-        "component_id": "HL7-001",
-        "name": "HL7 v2 message ingestion from lab analyzers",
-        "description": "Listener for HL7 v2 ORU messages from the analyzers through a middleware, with parsing, deduplication and a dead-letter queue for malformed messages.",
-        "tech_stack": [
-          "java_spring",
-          "hl7_v2",
-          "rabbitmq"
-        ],
-        "estimated_hours": 110,
+        "component_id": "VENDOR-001",
+        "name": "Vendor onboarding and KYC",
+        "description": "Vendor self-service onboarding with identity verification, payout account setup and a manual review queue.",
+        "tech_stack": ["ruby_on_rails", "postgresql"],
+        "estimated_hours": 130,
+        "complexity": "medium",
+        "dependencies": []
+      },
+      {
+        "component_id": "ORDER-002",
+        "name": "Split order management",
+        "description": "Order splitting across vendors, per-vendor fulfillment state machines and customer-facing consolidated order tracking.",
+        "tech_stack": ["ruby_on_rails", "sidekiq", "postgresql"],
+        "estimated_hours": 170,
+        "complexity": "high",
+        "dependencies": ["VENDOR-001"]
+      },
+      {
+        "component_id": "PAYOUT-003",
+        "name": "Vendor payouts engine",
+        "description": "Scheduled marketplace payouts with commission calculation, holdback for disputes and reconciliation against the payment processor.",
+        "tech_stack": ["ruby_on_rails", "postgresql"],
+        "estimated_hours": 140,
+        "complexity": "high",
+        "dependencies": ["ORDER-002"]
+      },
+      {
+        "component_id": "DISP-004",
+        "name": "Dispute and refund handling",
+        "description": "Buyer-seller dispute workflow with evidence upload, SLA timers and partial refund support.",
+        "tech_stack": ["ruby_on_rails"],
+        "estimated_hours": 100,
+        "complexity": "medium",
+        "dependencies": ["ORDER-002"]
+      }
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-007",
+    "client_metadata": { "name": "FreshCart", "sector": "ecommerce", "country": "FR" },
+    "project_summary": "Grocery delivery app with slot booking and route optimization",
+    "main_technology": "go",
+    "year": 2024,
+    "total_estimated_hours": 420,
+    "components": [
+      {
+        "component_id": "SLOT-001",
+        "name": "Delivery slot booking",
+        "description": "Capacity-aware delivery slot service with optimistic locking to prevent overbooking and dynamic pricing for peak windows.",
+        "tech_stack": ["go", "postgresql", "redis"],
+        "estimated_hours": 120,
+        "complexity": "medium",
+        "dependencies": []
+      },
+      {
+        "component_id": "ROUTE-002",
+        "name": "Route optimization service",
+        "description": "Vehicle routing optimization that batches orders into delivery runs minimizing distance under time-window and capacity constraints.",
+        "tech_stack": ["go"],
+        "estimated_hours": 180,
+        "complexity": "high",
+        "dependencies": ["SLOT-001"]
+      },
+      {
+        "component_id": "INV-003",
+        "name": "Real-time inventory sync",
+        "description": "Near-real-time inventory synchronization from store systems with out-of-stock substitution suggestions.",
+        "tech_stack": ["go", "kafka"],
+        "estimated_hours": 120,
+        "complexity": "medium",
+        "dependencies": []
+      }
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-008",
+    "client_metadata": { "name": "StyleLoop", "sector": "ecommerce", "country": "IT" },
+    "project_summary": "Fashion returns management and resale portal",
+    "main_technology": "dotnet",
+    "year": 2023,
+    "total_estimated_hours": 300,
+    "components": [
+      {
+        "component_id": "RET-001",
+        "name": "Returns portal",
+        "description": "Self-service returns portal with label generation, reason capture and automatic restock or resale routing.",
+        "tech_stack": ["dotnet", "sqlserver"],
+        "estimated_hours": 140,
+        "complexity": "medium",
+        "dependencies": []
+      },
+      {
+        "component_id": "GRADE-002",
+        "name": "Item grading workflow",
+        "description": "Warehouse grading workflow that classifies returned items and assigns resale price tiers.",
+        "tech_stack": ["dotnet"],
+        "estimated_hours": 100,
+        "complexity": "low",
+        "dependencies": ["RET-001"]
+      },
+      {
+        "component_id": "RESALE-003",
+        "name": "Resale listing sync",
+        "description": "Synchronization of graded resale items to the secondary storefront with availability and pricing updates.",
+        "tech_stack": ["dotnet", "sqlserver"],
+        "estimated_hours": 60,
+        "complexity": "low",
+        "dependencies": ["GRADE-002"]
+      }
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-009",
+    "client_metadata": { "name": "MediTrack", "sector": "healthcare", "country": "ES" },
+    "project_summary": "Patient appointment and telemedicine platform with HL7/FHIR integration",
+    "main_technology": "python_django",
+    "year": 2024,
+    "total_estimated_hours": 560,
+    "components": [
+      {
+        "component_id": "FHIR-001",
+        "name": "FHIR integration layer",
+        "description": "HL7 FHIR R4 integration that maps internal patient and encounter records to the hospital EHR, with terminology mapping and audit logging.",
+        "tech_stack": ["python_django", "postgresql"],
+        "estimated_hours": 190,
+        "complexity": "high",
+        "dependencies": []
+      },
+      {
+        "component_id": "APPT-002",
+        "name": "Appointment scheduling",
+        "description": "Scheduling engine with clinician availability, resource booking, reminders and a waitlist for cancellations.",
+        "tech_stack": ["python_django", "celery"],
+        "estimated_hours": 150,
+        "complexity": "medium",
+        "dependencies": ["FHIR-001"]
+      },
+      {
+        "component_id": "VIDEO-003",
+        "name": "Telemedicine video sessions",
+        "description": "WebRTC-based video consultation with waiting room, in-call notes and secure recording consent handling.",
+        "tech_stack": ["python_django", "webrtc"],
+        "estimated_hours": 160,
+        "complexity": "high",
+        "dependencies": ["APPT-002"]
+      },
+      {
+        "component_id": "CONSENT-004",
+        "name": "Consent and audit module",
+        "description": "GDPR-aligned consent capture and immutable access audit trail for protected health information.",
+        "tech_stack": ["python_django", "postgresql"],
+        "estimated_hours": 60,
+        "complexity": "low",
+        "dependencies": ["FHIR-001"]
+      }
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-010",
+    "client_metadata": { "name": "CarePulse", "sector": "healthcare", "country": "US" },
+    "project_summary": "Remote patient monitoring with wearable data ingestion and alerts",
+    "main_technology": "node",
+    "year": 2024,
+    "total_estimated_hours": 480,
+    "components": [
+      {
+        "component_id": "INGEST-001",
+        "name": "Wearable data ingestion",
+        "description": "High-volume ingestion pipeline for heart-rate, SpO2 and activity streams from wearables, with deduplication and schema validation.",
+        "tech_stack": ["node", "kafka", "timescaledb"],
+        "estimated_hours": 180,
         "complexity": "high",
         "dependencies": []
       },
       {
         "component_id": "ALERT-002",
-        "name": "Critical value alerting via SMS and email",
-        "description": "When a result falls outside the critical range the responsible doctor is alerted by SMS and email until someone acknowledges it, with escalation after 15 minutes.",
-        "tech_stack": [
-          "java_spring",
-          "twilio_api"
-        ],
-        "estimated_hours": 50,
-        "complexity": "medium",
-        "dependencies": [
-          "HL7-001"
-        ]
+        "name": "Clinical alerting engine",
+        "description": "Threshold and trend-based alerting that escalates abnormal vitals to care teams with configurable rules per condition.",
+        "tech_stack": ["node", "redis"],
+        "estimated_hours": 150,
+        "complexity": "high",
+        "dependencies": ["INGEST-001"]
       },
       {
-        "component_id": "PDF-003",
-        "name": "Branded PDF result reports",
-        "description": "Generates the patient result report as a branded PDF with reference ranges and out-of-range values highlighted.",
-        "tech_stack": [
-          "java_spring",
-          "jasperreports"
-        ],
-        "estimated_hours": 40,
-        "complexity": "low",
-        "dependencies": [
-          "HL7-001"
-        ]
+        "component_id": "CARE-003",
+        "name": "Care team dashboard",
+        "description": "Dashboard for clinicians to triage alerts, view patient trends and acknowledge interventions.",
+        "tech_stack": ["react", "node"],
+        "estimated_hours": 150,
+        "complexity": "medium",
+        "dependencies": ["ALERT-002"]
       }
     ]
   },
   {
-    "budget_id": "BUD-2025-008",
-    "client_metadata": {
-      "name": "WellnessApp",
-      "sector": "healthcare",
-      "country": "MX"
-    },
-    "project_summary": "Mobile wellness tracking app with wearable sync and coaching",
-    "main_technology": "flutter",
-    "year": 2025,
-    "total_estimated_hours": 250,
+    "budget_id": "BUD-2024-011",
+    "client_metadata": { "name": "PharmaChain", "sector": "healthcare", "country": "CH" },
+    "project_summary": "Pharmacy inventory and prescription fulfillment system",
+    "main_technology": "java_spring",
+    "year": 2023,
+    "total_estimated_hours": 400,
     "components": [
       {
-        "component_id": "SYNC-001",
-        "name": "Wearable data sync from Apple Health and Google Fit",
-        "description": "Background sync of steps, heart rate and sleep from Apple Health and Google Fit, with conflict handling when both sources report the same activity.",
-        "tech_stack": [
-          "flutter",
-          "firebase"
-        ],
-        "estimated_hours": 100,
+        "component_id": "RX-001",
+        "name": "Prescription intake and validation",
+        "description": "Electronic prescription intake with drug-interaction checks, dosage validation and pharmacist review queue.",
+        "tech_stack": ["java_spring", "postgresql"],
+        "estimated_hours": 170,
         "complexity": "high",
         "dependencies": []
       },
       {
-        "component_id": "GOAL-002",
-        "name": "Goal tracking and streaks with push reminders",
-        "description": "Users set daily goals, see progress rings and streaks, and receive smart push reminders that adapt to their usual activity times.",
-        "tech_stack": [
-          "flutter",
-          "firebase"
-        ],
-        "estimated_hours": 60,
-        "complexity": "medium",
-        "dependencies": [
-          "SYNC-001"
-        ]
-      },
-      {
-        "component_id": "COACH-003",
-        "name": "In-app chat with certified coaches",
-        "description": "Real-time text chat between users and certified coaches, with attachments, read receipts and a moderation queue for reported messages.",
-        "tech_stack": [
-          "flutter",
-          "firebase",
-          "nodejs_express"
-        ],
-        "estimated_hours": 90,
+        "component_id": "STOCK-002",
+        "name": "Inventory and reorder",
+        "description": "Lot-and-expiry-aware inventory with automatic reorder points and supplier purchase orders.",
+        "tech_stack": ["java_spring", "postgresql"],
+        "estimated_hours": 140,
         "complexity": "medium",
         "dependencies": []
+      },
+      {
+        "component_id": "DISP-003",
+        "name": "Dispensing and labeling",
+        "description": "Dispensing workflow that prints compliant labels and records controlled-substance movements.",
+        "tech_stack": ["java_spring"],
+        "estimated_hours": 90,
+        "complexity": "low",
+        "dependencies": ["RX-001", "STOCK-002"]
       }
     ]
   },
   {
-    "budget_id": "BUD-2023-012",
-    "client_metadata": {
-      "name": "SteelWorks",
-      "sector": "industrial",
-      "country": "DE"
-    },
-    "project_summary": "Factory floor monitoring dashboard fed by OPC UA sensors on rolling mill lines",
+    "budget_id": "BUD-2024-012",
+    "client_metadata": { "name": "NeuroData", "sector": "healthcare", "country": "NL" },
+    "project_summary": "Clinical trial data capture and anonymization platform",
+    "main_technology": "python_fastapi",
+    "year": 2024,
+    "total_estimated_hours": 380,
+    "components": [
+      {
+        "component_id": "EDC-001",
+        "name": "Electronic data capture forms",
+        "description": "Configurable eCRF builder with validation rules, query management and per-site access control for trial data entry.",
+        "tech_stack": ["python_fastapi", "postgresql"],
+        "estimated_hours": 180,
+        "complexity": "high",
+        "dependencies": []
+      },
+      {
+        "component_id": "ANON-002",
+        "name": "De-identification service",
+        "description": "Pseudonymization and de-identification pipeline that strips direct identifiers and applies k-anonymity checks before export.",
+        "tech_stack": ["python_fastapi"],
+        "estimated_hours": 120,
+        "complexity": "medium",
+        "dependencies": ["EDC-001"]
+      },
+      {
+        "component_id": "EXPORT-003",
+        "name": "Regulatory dataset export",
+        "description": "CDISC-aligned dataset export for regulatory submission with reproducible builds and a manifest of transformations.",
+        "tech_stack": ["python_fastapi", "pandas"],
+        "estimated_hours": 80,
+        "complexity": "low",
+        "dependencies": ["ANON-002"]
+      }
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-013",
+    "client_metadata": { "name": "SteelWorks", "sector": "industrial", "country": "ES" },
+    "project_summary": "Factory IoT telemetry and predictive maintenance system",
+    "main_technology": "python_fastapi",
+    "year": 2024,
+    "total_estimated_hours": 500,
+    "components": [
+      {
+        "component_id": "TELE-001",
+        "name": "Sensor telemetry ingestion",
+        "description": "MQTT-based ingestion of machine sensor telemetry into a time-series store, with edge buffering and out-of-order handling.",
+        "tech_stack": ["python_fastapi", "mqtt", "timescaledb"],
+        "estimated_hours": 170,
+        "complexity": "high",
+        "dependencies": []
+      },
+      {
+        "component_id": "PRED-002",
+        "name": "Predictive maintenance models",
+        "description": "Anomaly detection and remaining-useful-life models that flag machines at risk of failure and schedule maintenance windows.",
+        "tech_stack": ["python_fastapi", "scikit_learn"],
+        "estimated_hours": 200,
+        "complexity": "high",
+        "dependencies": ["TELE-001"]
+      },
+      {
+        "component_id": "SCADA-003",
+        "name": "SCADA dashboard integration",
+        "description": "Read-only integration with the plant SCADA system to overlay predictive alerts on existing operator dashboards.",
+        "tech_stack": ["python_fastapi"],
+        "estimated_hours": 130,
+        "complexity": "medium",
+        "dependencies": ["PRED-002"]
+      }
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-014",
+    "client_metadata": { "name": "LogiMove", "sector": "industrial", "country": "PL" },
+    "project_summary": "Warehouse management system with automated guided vehicle coordination",
     "main_technology": "go",
     "year": 2023,
-    "total_estimated_hours": 300,
+    "total_estimated_hours": 620,
     "components": [
       {
-        "component_id": "OPC-001",
-        "name": "OPC UA sensor ingestion gateway",
-        "description": "Gateway that subscribes to OPC UA nodes on the PLCs, buffers readings during network outages and forwards them in order to the central platform.",
-        "tech_stack": [
-          "go",
-          "opc_ua",
-          "mqtt"
-        ],
-        "estimated_hours": 130,
+        "component_id": "WMS-001",
+        "name": "Warehouse management core",
+        "description": "Inventory, putaway and picking management with wave planning and barcode/RFID scanning support.",
+        "tech_stack": ["go", "postgresql"],
+        "estimated_hours": 220,
         "complexity": "high",
         "dependencies": []
       },
       {
-        "component_id": "TS-002",
-        "name": "Time-series storage and downsampling",
-        "description": "TimescaleDB storage for sensor readings with continuous aggregates, retention policies and downsampling for long-range charts.",
-        "tech_stack": [
-          "timescaledb",
-          "postgresql",
-          "go"
-        ],
-        "estimated_hours": 80,
-        "complexity": "medium",
-        "dependencies": [
-          "OPC-001"
-        ]
+        "component_id": "AGV-002",
+        "name": "AGV coordination service",
+        "description": "Coordination service that assigns tasks to automated guided vehicles, manages traffic on shared aisles and recovers from stalls.",
+        "tech_stack": ["go", "grpc"],
+        "estimated_hours": 240,
+        "complexity": "high",
+        "dependencies": ["WMS-001"]
       },
       {
-        "component_id": "DASH-003",
-        "name": "Real-time production dashboard",
-        "description": "Live dashboard of line speed, temperature and scrap rate per rolling mill with threshold alarms and shift comparison.",
-        "tech_stack": [
-          "react",
-          "grafana",
-          "websocket"
-        ],
-        "estimated_hours": 90,
+        "component_id": "YARD-003",
+        "name": "Yard and dock scheduling",
+        "description": "Dock-door appointment scheduling and yard movement tracking to reduce trailer dwell time.",
+        "tech_stack": ["go", "postgresql"],
+        "estimated_hours": 110,
         "complexity": "medium",
-        "dependencies": [
-          "TS-002"
-        ]
+        "dependencies": ["WMS-001"]
+      },
+      {
+        "component_id": "KPI-004",
+        "name": "Operations KPI reporting",
+        "description": "Throughput, accuracy and utilization reporting with shift-level rollups.",
+        "tech_stack": ["go"],
+        "estimated_hours": 50,
+        "complexity": "low",
+        "dependencies": ["WMS-001"]
+      }
+    ]
+  },
+  {
+    "budget_id": "BUD-2024-015",
+    "client_metadata": { "name": "GridNova", "sector": "industrial", "country": "DE" },
+    "project_summary": "Energy grid monitoring and demand-response platform",
+    "main_technology": "java_spring",
+    "year": 2024,
+    "total_estimated_hours": 540,
+    "components": [
+      {
+        "component_id": "METER-001",
+        "name": "Smart meter data pipeline",
+        "description": "Ingestion and validation of smart-meter interval data at scale, with gap filling and unit normalization.",
+        "tech_stack": ["java_spring", "kafka", "cassandra"],
+        "estimated_hours": 200,
+        "complexity": "high",
+        "dependencies": []
+      },
+      {
+        "component_id": "DR-002",
+        "name": "Demand-response engine",
+        "description": "Demand-response event engine that dispatches load-shedding signals to participating sites and verifies delivered curtailment.",
+        "tech_stack": ["java_spring", "postgresql"],
+        "estimated_hours": 200,
+        "complexity": "high",
+        "dependencies": ["METER-001"]
+      },
+      {
+        "component_id": "FORECAST-003",
+        "name": "Load forecasting service",
+        "description": "Short-term load forecasting per substation feeding the demand-response scheduler.",
+        "tech_stack": ["java_spring"],
+        "estimated_hours": 140,
+        "complexity": "medium",
+        "dependencies": ["METER-001"]
       }
     ]
   },
   {
     "budget_id": "BUD-2024-016",
-    "client_metadata": {
-      "name": "LogiTrack",
-      "sector": "industrial",
-      "country": "ES"
-    },
-    "project_summary": "Fleet and warehouse tracking platform for a logistics operator",
+    "client_metadata": { "name": "CoreBank Legacy Migration", "sector": "finance", "country": "ES" },
+    "project_summary": "Decomposition of a monolithic core banking platform into domain services",
     "main_technology": "java_spring",
     "year": 2024,
-    "total_estimated_hours": 310,
+    "total_estimated_hours": 720,
     "components": [
       {
-        "component_id": "GPS-001",
-        "name": "GPS telemetry ingestion and geofencing",
-        "description": "Ingests GPS positions from 800 vehicles every 10 seconds, detects entry and exit from customer geofences and raises delay alerts.",
-        "tech_stack": [
-          "java_spring",
-          "kafka",
-          "postgis"
-        ],
-        "estimated_hours": 120,
+        "component_id": "MONO-001",
+        "name": "Core banking ledger extraction and strangler migration",
+        "description": "This component covers the full extraction of the general ledger, posting engine, and balance computation logic out of the existing thirty-year-old COBOL and PL/SQL monolith into a new event-sourced Java service, executed under a strangler-fig pattern so that the legacy system and the new service run side by side for the entire duration of the migration without any downtime for the retail and corporate banking channels. The work begins with a complete reverse-engineering exercise: the team must read and document the approximately four hundred stored procedures that currently implement double-entry bookkeeping, interest accrual, fee calculation, end-of-day batch settlement, and regulatory provisioning, because none of this logic is documented anywhere except in the code itself and in the heads of two engineers who are scheduled to retire within the year. Each stored procedure is catalogued, its inputs and outputs are characterised, its side effects on the forty-seven tables of the ledger schema are mapped, and a golden-master test harness is built that captures the exact byte-level output of the legacy system for a representative sample of one hundred thousand historical transactions spanning fifteen years, including leap-year edge cases, currency redenomination events, negative-interest-rate periods, and the migration from peseta to euro that still leaves residual rounding artefacts in some long-lived accounts. Once the golden master is in place, the new service is built incrementally: first the read path, exposing balances and statements through a versioned REST and gRPC API backed by a read model projected from an append-only event store, validated continuously against the legacy system through a shadow-traffic comparison layer that replays every production read against both systems and alerts on any divergence beyond a configurable tolerance of one cent. Then the write path is migrated account-product by account-product, starting with the simplest demand-deposit accounts and progressing through savings products, term deposits, revolving credit lines, mortgages with complex amortisation schedules, and finally the syndicated corporate facilities that involve multiple currencies, participation tranches, and bespoke fee structures negotiated per client. Every write is dual-written to both systems during a bake-in period, with the legacy system remaining the system of record until the new service has demonstrated bit-for-bit equivalence over a full quarterly close including the statutory regulatory reporting run that feeds the central bank. The component also includes the design and implementation of the event schema and its evolution strategy, since financial events are immutable and must be replayable decades into the future for audit and dispute resolution: this means a carefully versioned Avro schema registry, upcasting functions for every schema change, and a documented compatibility policy. Idempotency is mandatory throughout, because the upstream channels retry aggressively and a duplicated posting in a banking ledger is a regulatory incident, so every command carries a client-generated idempotency key that is deduplicated at the boundary and the deduplication window is sized to survive the longest plausible network partition. Observability is treated as a first-class deliverable: distributed tracing across the strangler boundary, business-level metrics for posting latency and end-of-day completion time, and a reconciliation dashboard that the finance operations team uses every morning to confirm that the two systems agreed overnight. The component further includes a comprehensive data migration plan for the historical balances, a cutover runbook with explicit rollback gates at each stage, a parallel-run sign-off protocol requiring the chief financial officer and the head of regulatory reporting to approve before the legacy write path is finally disabled, and a decommissioning plan for the COBOL programs that includes archival of the source code and the batch job control language for the seven-year retention period mandated by the regulator. Finally, the estimate accounts for the substantial coordination overhead of working against a live banking system: change windows are restricted to weekend nights, every deployment requires a separate approval from the operational risk committee, penetration testing must be repeated after each major milestone, and the team must maintain a frozen replica of the production environment for forensic replay in case any discrepancy is detected after cutover. Beyond the ledger itself, the component absorbs a long tail of cross-cutting concerns that a naive estimate would miss entirely. Currency handling must support the full ISO 4217 set with per-currency rounding rules, half-even versus half-up banker's rounding depending on the product, and a pluggable foreign-exchange rate source with intraday revaluation for multi-currency corporate accounts; every rounding decision is logged so that a treasury auditor can reconstruct exactly why a given cent landed where it did. Interest accrual is its own subsystem: daily accrual with multiple day-count conventions, tiered and stepped rates, promotional introductory rates that expire on calendar boundaries, retroactive rate corrections that must be reposted without rewriting history, and the negative-rate handling that European banks had to retrofit and that breaks many off-the-shelf engines. Fee logic is similarly intricate, spanning maintenance fees with balance-based waivers, transaction fees with monthly free-allowance buckets, overdraft fees with cooling-off windows mandated by consumer-protection regulation, and bespoke fee waivers negotiated for private-banking clients that must be encoded as data, not as code, so that a product manager can change them without a release. The posting engine must enforce the bank's chart of accounts and its hierarchy of control accounts, guaranteeing that every business transaction nets to zero across debit and credit legs even when a single customer action fans out into a dozen internal postings across suspense, clearing, interest-payable, and tax-withholding accounts. End-of-day processing is a hard real-time deadline: the entire book must be closed, revalued, and reconciled before the regulatory reporting window opens, which means the new service has to beat the legacy batch on wall-clock time while producing identical figures, and the team must build a performance test that replays a peak-volume day at two-times speed to prove headroom. Security and segregation of duties are pervasive: maker-checker workflows on any manual adjustment, immutable audit logging of every privileged action, field-level encryption of account identifiers at rest, and a key-rotation procedure that does not require re-encrypting the entire historical store. The component also includes onboarding and knowledge-transfer sessions with the two retiring engineers, recorded and transcribed, because their tacit knowledge is the single largest project risk; a glossary of the bank's idiosyncratic terminology; and a decision log capturing every place where the new system deliberately diverges from a legacy behaviour that was itself a bug, each such divergence signed off by the business owner so that nobody later mistakes an intentional fix for a regression.",
+        "tech_stack": ["java_spring", "kafka", "postgresql", "oracle", "cobol"],
+        "estimated_hours": 520,
         "complexity": "high",
         "dependencies": []
       },
       {
-        "component_id": "WMS-002",
-        "name": "Warehouse management integration via REST and SAP IDocs",
-        "description": "Bidirectional integration with the warehouse management system: REST for orders and SAP IDocs for stock movements, with idempotent processing and replay.",
-        "tech_stack": [
-          "java_spring",
-          "sap_idoc",
-          "rabbitmq"
-        ],
-        "estimated_hours": 140,
+        "component_id": "MONO-002",
+        "name": "Anti-corruption layer to legacy channels",
+        "description": "Adapter layer that translates between the new domain events and the legacy SOAP and fixed-width message formats still used by the branch terminals and ATM network, isolating the new services from decades of accreted message quirks.",
+        "tech_stack": ["java_spring", "kafka"],
+        "estimated_hours": 200,
         "complexity": "high",
-        "dependencies": []
-      },
-      {
-        "component_id": "REP-003",
-        "name": "KPI reports on delivery times",
-        "description": "Scheduled reports of on-time delivery rate and dwell time per customer and route, delivered by email as PDF and Excel.",
-        "tech_stack": [
-          "java_spring",
-          "postgresql"
-        ],
-        "estimated_hours": 50,
-        "complexity": "low",
-        "dependencies": [
-          "GPS-001"
-        ]
+        "dependencies": ["MONO-001"]
       }
     ]
   },
   {
-    "budget_id": "BUD-2025-019",
-    "client_metadata": {
-      "name": "PackLine Systems",
-      "sector": "industrial",
-      "country": "IT"
-    },
-    "project_summary": "Predictive maintenance for food packaging lines using vibration sensors",
-    "main_technology": "python_fastapi",
-    "year": 2025,
-    "total_estimated_hours": 240,
+    "budget_id": "BUD-2024-017",
+    "client_metadata": { "name": "QuickShop MVP", "sector": "ecommerce", "country": "PT" },
+    "project_summary": "Bare-bones e-commerce MVP scoped in one-line tickets",
+    "main_technology": "node",
+    "year": 2024,
+    "total_estimated_hours": 160,
     "components": [
       {
-        "component_id": "PRED-001",
-        "name": "Anomaly detection model serving for vibration data",
-        "description": "Trains an anomaly detection model on vibration spectra per machine and serves scores in near real time through a FastAPI service, with a drift monitor.",
-        "tech_stack": [
-          "python_fastapi",
-          "scikit_learn",
-          "mlflow"
-        ],
-        "estimated_hours": 120,
-        "complexity": "high",
+        "component_id": "MVP-001",
+        "name": "Login page",
+        "description": "Email and password login.",
+        "tech_stack": ["node"],
+        "estimated_hours": 16,
+        "complexity": "low",
         "dependencies": []
       },
       {
-        "component_id": "ALARM-002",
-        "name": "Maintenance ticket creation in Jira",
-        "description": "Creates a Jira maintenance ticket with the machine, score and chart when an anomaly persists for three readings, avoiding duplicates for the same machine.",
-        "tech_stack": [
-          "python_fastapi",
-          "jira_api"
-        ],
-        "estimated_hours": 40,
+        "component_id": "MVP-002",
+        "name": "Product list",
+        "description": "List products.",
+        "tech_stack": ["node"],
+        "estimated_hours": 20,
         "complexity": "low",
-        "dependencies": [
-          "PRED-001"
-        ]
+        "dependencies": []
       },
       {
-        "component_id": "EDGE-003",
-        "name": "Edge device provisioning",
-        "description": "Provisioning and remote update of the edge devices that read the sensors, with signed firmware images and rollback on failure.",
-        "tech_stack": [
-          "python_fastapi",
-          "docker",
-          "mqtt"
-        ],
-        "estimated_hours": 80,
+        "component_id": "MVP-003",
+        "name": "Cart",
+        "description": "Add to cart.",
+        "tech_stack": ["node"],
+        "estimated_hours": 24,
+        "complexity": "low",
+        "dependencies": ["MVP-002"]
+      },
+      {
+        "component_id": "MVP-004",
+        "name": "Checkout",
+        "description": "Pay with card.",
+        "tech_stack": ["node"],
+        "estimated_hours": 40,
         "complexity": "medium",
+        "dependencies": ["MVP-003"]
+      },
+      {
+        "component_id": "MVP-005",
+        "name": "Order email",
+        "description": "Send receipt.",
+        "tech_stack": ["node"],
+        "estimated_hours": 12,
+        "complexity": "low",
+        "dependencies": ["MVP-004"]
+      },
+      {
+        "component_id": "MVP-006",
+        "name": "Admin page",
+        "description": "Edit products.",
+        "tech_stack": ["node"],
+        "estimated_hours": 28,
+        "complexity": "low",
         "dependencies": []
       }
     ]
