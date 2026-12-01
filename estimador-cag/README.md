@@ -436,7 +436,16 @@ Un detalle del ORM: `metadata` es un nombre reservado en las clases declarativas
 SQLAlchemy, así que el atributo se llama `meta` (`Chunk.meta`) y la columna sigue siendo
 `metadata`, como pide el esquema.
 
-### Decisiones de esquema
+### Sanity check de la sesión 7
+
+`scripts/compare.py` se ha sustituido por `query_examples.py`. Los resultados de las tres
+parejas de similitud que se midieron con él siguen en
+[`SANITY_CHECK.md`](app/embedding_pipeline/SANITY_CHECK.md).
+
+## Decisiones de esquema (pgvector)
+
+Por qué el esquema de [`0001_initial_schema.py`](alembic/versions/0001_initial_schema.py)
+es como es.
 
 **(a) Dos tablas y no una.** Un presupuesto produce N chunks. Con una sola tabla, los
 datos del presupuesto se repetirían en cada fila y podrían divergir. Con `documents` +
@@ -449,6 +458,15 @@ año, complejidad, horas, ids de negocio) va en JSONB: el chunker puede añadir 
 migrar el esquema, y el índice GIN permite consultar por claves arbitrarias cuando
 lleguen los filtros.
 
+**Vector de 1536 dimensiones, fijo en el esquema.** Es la dimensión de
+`text-embedding-3-small`. No se parametriza porque cambiarla no es un ajuste: obliga a
+re-embeber todo el corpus con el modelo nuevo, y eso es una migración planificada.
+
+**`embedding` nullable.** Permite guardar un chunk y calcular su vector después, si el
+embedding falla o pasa a hacerse en segundo plano. Hoy no se usa así, porque chunk y
+vector se insertan juntos en la misma transacción, pero deja abierta la ingesta
+asíncrona. `/search` ignora los chunks sin vector.
+
 **(c) `cosine_distance` y no L2 ni inner product.** Los embeddings de OpenAI salen
 normalizados (norma 1), así que los tres ordenan igual. Se elige coseno porque es la
 convención habitual en RAG, su valor es fácil de leer (0 = misma dirección) y sobre todo
@@ -459,12 +477,6 @@ operador (`<=>`): si query e índice no coinciden, Postgres ignora el índice si
 un sequential scan tarda milisegundos, y es la línea base contra la que medir lo que
 aporta HNSW o IVFFlat. Un índice aproximado además cambia resultados (recall < 100 %), y
 eso hay que medirlo, no suponerlo.
-
-### Sanity check de la sesión 7
-
-`scripts/compare.py` se ha sustituido por `query_examples.py`. Los resultados de las tres
-parejas de similitud que se midieron con él siguen en
-[`SANITY_CHECK.md`](app/embedding_pipeline/SANITY_CHECK.md).
 
 ## Pruebas
 
