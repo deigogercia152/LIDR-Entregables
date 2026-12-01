@@ -1,5 +1,8 @@
 # Sanity check de embeddings
 
+> Sesión 7. En la sesión 8, `scripts/compare.py` se sustituyó por `query_examples.py`
+> (búsqueda sobre pgvector); estos comandos son el registro de cómo se midió entonces.
+
 Modelo: `text-embedding-3-small` (1536 dimensiones). Similitud coseno calculada con
 `scripts/compare.py`. No es una validación formal del modelo: solo comprueba que el
 pipeline funciona de punta a punta y que los embeddings separan textos cercanos de
