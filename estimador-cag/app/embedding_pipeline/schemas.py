@@ -1,10 +1,7 @@
 from collections import Counter
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
-
-MAX_BUDGETS_PER_REQUEST = 100  # cada presupuesto cuesta tokens de embeddings: acota el gasto por petición
-
 
 class ClientMetadata(BaseModel):
     name: str = Field(min_length=1)
@@ -46,24 +43,47 @@ class EmbeddedChunk(Chunk):
 
 
 class IngestRequest(BaseModel):
-    budgets: list[Budget] = Field(min_length=1, max_length=MAX_BUDGETS_PER_REQUEST)
+    source_path: str = Field(min_length=1, max_length=1000)
+    document_type: str = Field(min_length=1, max_length=50)  # String(50) en la tabla
+    content: Budget
 
     @model_validator(mode="after")
-    def chunk_ids_must_be_unique(self) -> "IngestRequest":
-        ids = [f"{b.budget_id}::{c.component_id}" for b in self.budgets for c in b.components]
-        duplicated = sorted(chunk_id for chunk_id, n in Counter(ids).items() if n > 1)
+    def component_ids_must_be_unique(self) -> "IngestRequest":
+        ids = Counter(component.component_id for component in self.content.components)
+        duplicated = sorted(component_id for component_id, n in ids.items() if n > 1)
         if duplicated:
-            raise ValueError(f"Repeated budget_id::component_id: {', '.join(duplicated)}")
+            raise ValueError(f"Repeated component_id: {', '.join(duplicated)}")
         return self
 
 
-class IngestStats(BaseModel):
-    total_budgets: int
-    total_chunks: int
-    total_tokens: int
-    estimated_cost_usd: float
-
-
 class IngestResponse(BaseModel):
-    chunks: list[EmbeddedChunk]
-    stats: IngestStats
+    document_id: int
+    chunks_created: int
+    embedding_dimension: int
+    ingestion_time_ms: int
+
+
+class DuplicateDocumentResponse(BaseModel):
+    detail: str
+    document_id: int
+
+
+class SearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=2000)
+    k: int = Field(default=5, ge=1, le=50)
+
+
+class SearchResult(BaseModel):
+    chunk_id: int
+    document_id: int
+    chunk_type: str
+    content: str
+    distance: float
+    metadata: dict[str, Any]
+
+
+class SearchResponse(BaseModel):
+    query: str
+    k: int
+    search_time_ms: int
+    results: list[SearchResult]

@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     llm_model: str = Field(default="gpt-4o-mini", min_length=1)
     session_max_turns: int = Field(default=MAX_TURNS, ge=1)
     max_sessions: int = Field(default=MAX_SESSIONS, ge=1)
+    # Por defecto, el Postgres de docker-compose visto desde el host; dentro de compose llega por entorno.
+    database_url: str = "postgresql+asyncpg://estimator:estimator@localhost:5432/estimator"
     app_env: str = "development"
     log_level: str = "INFO"
 

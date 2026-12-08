@@ -12,6 +12,8 @@ RUN uv sync --no-install-project --no-dev
 COPY app ./app
 COPY scripts ./scripts
 COPY data ./data
+COPY alembic ./alembic
+COPY alembic.ini query_examples.py ./
 
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
