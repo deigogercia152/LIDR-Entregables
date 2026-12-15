@@ -436,6 +436,11 @@ Un detalle del ORM: `metadata` es un nombre reservado en las clases declarativas
 SQLAlchemy, así que el atributo se llama `meta` (`Chunk.meta`) y la columna sigue siendo
 `metadata`, como pide el esquema.
 
+Desde la sesión 10, `/search` también acepta `mode` (`"vector"` por defecto, o
+`"hybrid"`) y `rerank` (`true`/`false`; si no se envía, manda `RERANK_ENABLED`). La
+respuesta repite ambos, y cada resultado trae `rerank_score` cuando se ha reordenado.
+Ver [Búsqueda híbrida y reranking](#búsqueda-híbrida-y-reranking-sesión-10).
+
 ### Sanity check de la sesión 7
 
 `scripts/compare.py` se ha sustituido por `query_examples.py`. Los resultados de las tres
@@ -478,6 +483,114 @@ un sequential scan tarda milisegundos, y es la línea base contra la que medir l
 aporta HNSW o IVFFlat. Un índice aproximado además cambia resultados (recall < 100 %), y
 eso hay que medirlo, no suponerlo.
 
+## Búsqueda híbrida y reranking (sesión 10)
+
+`POST /search` tiene dos interruptores, que dan las cuatro configuraciones del ejercicio:
+
+| Config | `mode` | `rerank` | Qué hace |
+|---|---|---|---|
+| A | `vector` | `false` | Top-k por distancia coseno (lo de la sesión 8). |
+| B | `hybrid` | `false` | Ranking vectorial y ranking full-text, fusionados con RRF; top-k. |
+| C | `vector` | `true` | Top-50 por distancia; el cross-encoder se queda con el top-k. |
+| D | `hybrid` | `true` | Top-50 de la fusión; el cross-encoder se queda con el top-k. |
+
+**Rama léxica.** La migración `0002` añade a `chunks` una columna generada
+`content_tsv = to_tsvector('english', content)` con índice GIN. Postgres la rellena y la
+mantiene sola, así que la ingesta no cambia.
+
+El enunciado da por hecho que los presupuestos están en español, pero el corpus de este repo
+(el `budgets_sample.json` del programa) está en inglés. Por eso la configuración es
+`english`: con `spanish`, palabras como *authentication* se reducirían mal y la rama léxica
+fallaría también con consultas en inglés.
+
+La consulta pasa por `plainto_tsquery`, con los términos combinados con OR. Con AND, una
+descripción de proyecto casi nunca encuentra nada, porque ningún chunk contiene todos sus
+términos. Los resultados se ordenan por `ts_rank_cd`.
+
+**Fusión RRF.** `score = Σ 1/(k + rank)`, con el rank empezando en 1. Solo usa posiciones,
+así que no hay que normalizar escalas distintas (distancia coseno frente a `ts_rank_cd`).
+La constante de suavizado `k` se configura con `RRF_K` (por defecto 60, el valor del
+paper original).
+
+**Reranker.** Es el wrapper de cross-encoder del curso
+(`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, multilingüe), adaptado en
+[`reranker.py`](app/embedding_pipeline/reranker.py). Sigue el patrón recall-then-rerank:
+se recuperan `RECALL_K` candidatos (50 por defecto) y el modelo se queda con los `k`
+mejores. Se activa sin tocar código: con `RERANK_ENABLED=true` en el entorno, o con
+`rerank` en cada petición.
+
+El modelo trae torch, así que va en un grupo de dependencias opcional y el CI no lo
+instala. Si falta, `/search` con `rerank: true` responde 503 indicando cómo instalarlo.
+
+```bash
+uv sync --group dev --group rerank                      # sentence-transformers + torch
+uv run python -m app.embedding_pipeline.verify_reranker # descarga y prueba el modelo
+uv run alembic upgrade head                             # 0002: columna tsvector + GIN
+uv run python -m evals.retrieval.run                    # golden set → evals/retrieval/results.md
+```
+
+### Golden set y medición
+
+[`evals/retrieval/golden_set.json`](evals/retrieval/golden_set.json) tiene 5
+descripciones de proyecto, cada una con los presupuestos realmente útiles como referencia
+anotados a mano. Dos están en español, como las reuniones reales con clientes.
+
+Un chunk cuenta como relevante si su presupuesto lo es. Q4 solo tiene un presupuesto
+relevante, con 4 chunks, así que su P@5 máxima es 0,8 y el techo de la media es 0,96.
+
+La latencia mide solo la recuperación (`retrieve()`): la mediana de 5 ejecuciones tras un
+calentamiento, sin contar la carga del modelo. El embedding de la consulta es común a las
+cuatro configuraciones (unos 250 ms). Detalle por consulta en
+[`evals/retrieval/results.md`](evals/retrieval/results.md).
+
+| Config | Búsqueda | Reranking | P@5 media | Q1 | Q2 | Q3 | Q4 | Q5 | Latencia media (ms) |
+|---|---|---|---|---|---|---|---|---|---|
+| A | Vectorial | No | **0,88** | 0,6 | 1,0 | 1,0 | 0,8 | 1,0 | 4,0 |
+| B | Híbrida | No | **0,68** | 0,6 | 0,8 | 1,0 | 0,0 | 1,0 | 5,9 |
+| C | Vectorial | Sí | **0,84** | 0,6 | 0,8 | 1,0 | 0,8 | 1,0 | 566,9 |
+| D | Híbrida | Sí | **0,84** | 0,6 | 0,8 | 1,0 | 0,8 | 1,0 | 570,3 |
+
+**Qué se ve:**
+
+- **La híbrida hunde Q4 (en español, de 0,8 a 0,0).** Con la configuración `english`, la
+  consulta en español solo encuentra coincidencias espurias: «de» en *De-identification*,
+  «control», y «informe», que al quitarle la terminación queda en *inform* y casa con
+  *information*. A eso se suma que, con `RECALL_K=50` sobre un corpus de 60 chunks, la
+  rama vectorial devuelve casi todo. Así, cada coincidencia espuria suma puntos de las dos
+  ramas y adelanta a los chunks buenos, que solo aparecen en la vectorial.
+- **En inglés, la híbrida empata o pierde poco.** Q2 baja de 1,0 a 0,8 porque cambia el
+  *Merchant dashboard* de BUD-2024-003 por la migración del core bancario. Q3 y Q5 no
+  cambian.
+- **El reranker no mejora ni a la vectorial ni a la híbrida.** Solo arregla el desastre
+  de la híbrida en Q4, porque reordena los 50 candidatos por su cuenta. Mete errores
+  nuevos: un portal de reventa de moda en Q1 y la migración del core bancario en Q2.
+  Cuesta unos 565 ms por consulta en CPU (50 pares), unas 140 veces lo que tarda la
+  búsqueda vectorial.
+- **Q1 se queda en 0,6 en todas las configuraciones.** El presupuesto que mejor encaja
+  con la tienda online es BUD-2024-017, un MVP de e-commerce de 160 h. Sus componentes
+  están descritos con una sola línea («Pay with card», «Send receipt»), con tan poco texto
+  que el buscador apenas los ve parecidos a la consulta: solo entran uno o dos de sus seis
+  chunks. Es un límite de los datos, y ni la búsqueda híbrida ni el reranker lo corrigen.
+
+### Conclusiones
+
+Para el proyecto usaría hoy la configuración **A (vectorial, sin reranking)**:
+- **Es la más precisa.** Saca 0,88 sobre un techo de 0,96.
+- **Es la más rápida.** Tarda unos 4 ms.
+- **La híbrida no aporta.** Solo tendría sentido cuando consulta y corpus compartan idioma.
+  Con transcripciones en español y presupuestos en inglés, la rama léxica mete ruido.
+  Habría que traducir antes la consulta al inglés técnico del corpus, o indexar el corpus
+  en el idioma de las consultas.
+- **El reranker no justifica su latencia en este caso.** Medio segundo es poco al lado de
+  los varios segundos que tarda el LLM en generar la estimación, así que el coste sería
+  aceptable. El problema es que no aporta nada: con 60 chunks y presupuestos bien separados
+  por sector, el bi-encoder ya acierta casi siempre, y el cross-encoder genérico (entrenado
+  en MS MARCO, preguntas web) no entiende mejor que él qué presupuesto sirve para estimar.
+
+Lo volvería a medir si el corpus crece a cientos de presupuestos, donde el top-50
+vectorial empieza a dejar fuera cosas y el reranking tiene margen, y con un golden set
+mayor. Con 5 consultas, una diferencia de 0,04 es un solo chunk.
+
 ## Pruebas
 
 Ejecuta las pruebas localmente, sin llamar a OpenAI ni a Anthropic:
@@ -513,6 +626,15 @@ uv run pytest
   chunks persistidos, 409 con el `document_id` existente, rollback sin documentos
   huérfanos si falla el embedder, orden por distancia coseno y chunks sin embedding. Si
   Postgres no está levantado (`docker compose up -d postgres`), esos tests se saltan.
+  `test_hybrid_and_rerank.py`, también contra Postgres real:
+  - la híbrida encuentra por palabra clave lo que los vectores no distinguen;
+  - `vector` sigue siendo el modo por defecto;
+  - el reranker recibe todo el pool de recall y se queda con el top-k;
+  - `RERANK_ENABLED` manda si la petición no dice nada;
+  - 503 si falta el grupo `rerank`.
+
+  El reranker es un doble, así que no hace falta torch. `test_fusion.py` comprueba la
+  fórmula de RRF y los desempates.
 - `tests/test_query_examples.py`: las cinco queries y el formato de la salida.
 
 Ningún test llama al LLM ni a la API de embeddings: usan un doble que distingue la llamada de estimación de la
