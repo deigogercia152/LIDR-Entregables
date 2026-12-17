@@ -119,8 +119,10 @@ async def db_sessionmaker():
     try:
         async with engine.begin() as conn:
             await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+            # drop + create (not TRUNCATE): create_all never adds columns to an existing table,
+            # so a test DB from an older schema would miss e.g. chunks.content_tsv.
+            await conn.run_sync(Base.metadata.drop_all)
             await conn.run_sync(Base.metadata.create_all)
-            await conn.execute(text("TRUNCATE documents, chunks RESTART IDENTITY CASCADE"))
         yield async_sessionmaker(engine, expire_on_commit=False)
     finally:
         await engine.dispose()

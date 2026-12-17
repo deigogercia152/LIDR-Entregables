@@ -1,0 +1,41 @@
+{
+  "description": "Session 10 golden set: five project descriptions to estimate, each annotated by hand with the historical budgets of data/budgets_sample.json that are genuinely useful as a reference. A retrieved chunk counts as relevant when its budget_id is in relevant_budget_ids. Two queries are in Spanish because real client meetings are; the corpus is in English.",
+  "k": 5,
+  "queries": [
+    {
+      "id": "Q1",
+      "language": "es",
+      "query": "Tienda online para una tienda gourmet: catálogo de productos, carrito, pago con tarjeta, email de confirmación del pedido y un panel de administración para gestionar productos y stock.",
+      "relevant_budget_ids": ["BUD-2024-005", "BUD-2024-017"],
+      "note": "BUD-2024-017 is a bare-bones e-commerce MVP (cart, card checkout, order email, admin page); BUD-2024-005 a headless storefront with catalog and checkout. Traps: BUD-2024-003 payments gateway and merchant dashboard (finance), BUD-2024-006 multi-vendor marketplace (payouts, KYC)."
+    },
+    {
+      "id": "Q2",
+      "language": "en",
+      "query": "Mobile banking app with OAuth 2.0 login, PSD2 account aggregation, a transaction ledger and push notifications for every payment.",
+      "relevant_budget_ids": ["BUD-2024-001", "BUD-2024-003"],
+      "note": "BUD-2024-001 is almost the same project; BUD-2024-003 covers payments and ledger reconciliation. Traps: BUD-2024-006 vendor payouts (e-commerce), BUD-2024-016 core banking migration (finance, but a refactor, not an app)."
+    },
+    {
+      "id": "Q3",
+      "language": "en",
+      "query": "Remote patient monitoring: ingest readings from wearables, raise clinical alerts on abnormal values and give the care team a dashboard, integrated with the hospital FHIR records.",
+      "relevant_budget_ids": ["BUD-2024-010", "BUD-2024-009"],
+      "note": "BUD-2024-010 is the same kind of system; BUD-2024-009 brings the FHIR integration. Traps: BUD-2024-013 factory telemetry with alerts and dashboards (industrial), BUD-2024-011 pharmacy (healthcare, different functionality)."
+    },
+    {
+      "id": "Q4",
+      "language": "es",
+      "query": "Sistema de gestión de almacén con control de inventario, coordinación de robots móviles, planificación de muelles de carga y un informe de KPIs operativos.",
+      "relevant_budget_ids": ["BUD-2024-014"],
+      "note": "Only BUD-2024-014 (WMS + AGV coordination + dock scheduling + KPI reporting) fits, with 4 chunks: the best possible P@5 is 0.8. Traps: BUD-2024-011 pharmacy inventory and reorder, BUD-2024-007 real-time inventory sync (grocery delivery)."
+    },
+    {
+      "id": "Q5",
+      "language": "en",
+      "query": "Factory IoT platform: sensor telemetry ingestion, predictive maintenance models, integration with the existing SCADA dashboards and energy consumption forecasting.",
+      "relevant_budget_ids": ["BUD-2024-013", "BUD-2024-015"],
+      "note": "BUD-2024-013 is the factory telemetry and predictive maintenance project; BUD-2024-015 brings meter pipelines and load forecasting. Traps: BUD-2024-010 wearable ingestion and alerting (healthcare), BUD-2024-014 warehouse (industrial, but logistics)."
+    }
+  ]
+}

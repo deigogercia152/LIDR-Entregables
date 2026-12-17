@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     max_sessions: int = Field(default=MAX_SESSIONS, ge=1)
     # Por defecto, el Postgres de docker-compose visto desde el host; dentro de compose llega por entorno.
     database_url: str = "postgresql+asyncpg://estimator:estimator@localhost:5432/estimator"
+    # Session 10 retrieval: RERANK_ENABLED turns the cross-encoder on for every /search that
+    # does not say otherwise; RECALL_K is the wide candidate pool, RRF_K the fusion smoothing.
+    rerank_enabled: bool = False
+    reranker_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+    recall_k: int = Field(default=50, ge=1)
+    rrf_k: int = Field(default=60, gt=0)
     app_env: str = "development"
     log_level: str = "INFO"
 

@@ -18,13 +18,14 @@ from app.embedding_pipeline.models import (
     Chunk,
     Document,
 )
+from app.embedding_pipeline.reranker import CrossEncoderReranker, get_reranker
+from app.embedding_pipeline.retrieval import retrieve
 from app.embedding_pipeline.schemas import (
     DuplicateDocumentResponse,
     IngestRequest,
     IngestResponse,
     SearchRequest,
     SearchResponse,
-    SearchResult,
 )
 
 logger = structlog.get_logger(__name__)
@@ -121,43 +122,40 @@ async def search(
     request: SearchRequest,
     session: AsyncSession = Depends(get_db_session),
     embedder: OpenAIEmbedder = Depends(get_embedder),
+    reranker: CrossEncoderReranker = Depends(get_reranker),
 ) -> SearchResponse:
     started = time.perf_counter()
+    rerank = settings.rerank_enabled if request.rerank is None else request.rerank
     try:
         # Mismo modelo que en la ingesta: vectores de espacios distintos no son comparables.
         query_vector = await run_in_threadpool(embedder.embed_one, request.query)
     except OpenAIError:
         raise _embedding_service_error() from None
 
-    # Sin índice vectorial a propósito: esto es un sequential scan (baseline del directo).
-    distance = Chunk.embedding.cosine_distance(query_vector)
-    rows = await session.execute(
-        select(
-            Chunk.id,
-            Chunk.document_id,
-            Chunk.chunk_type,
-            Chunk.content,
-            Chunk.meta,
-            distance.label("distance"),
+    try:
+        results = await retrieve(
+            session,
+            query=request.query,
+            query_vector=query_vector,
+            k=request.k,
+            mode=request.mode,
+            rerank=rerank,
+            recall_k=settings.recall_k,
+            rrf_k=settings.rrf_k,
+            reranker=reranker,
         )
-        .where(Chunk.embedding.is_not(None))  # embedding es nullable; sin vector no hay distancia
-        .order_by(distance)
-        .limit(request.k)
-    )
-    results = [
-        SearchResult(
-            chunk_id=row.id,
-            document_id=row.document_id,
-            chunk_type=row.chunk_type,
-            content=row.content,
-            distance=row.distance,
-            metadata=row.meta,
-        )
-        for row in rows
-    ]
+    except ImportError:
+        # The cross-encoder lives in an optional dependency group (it pulls torch).
+        logger.exception("reranker_unavailable")
+        raise HTTPException(
+            status_code=503,
+            detail="Reranker not installed: run `uv sync --group rerank` or search with rerank=false",
+        ) from None
     return SearchResponse(
         query=request.query,
         k=request.k,
+        mode=request.mode,
+        rerank=rerank,
         search_time_ms=_elapsed_ms(started),
         results=results,
     )

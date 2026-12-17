@@ -71,6 +71,9 @@ class DuplicateDocumentResponse(BaseModel):
 class SearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     k: int = Field(default=5, ge=1, le=50)
+    mode: Literal["vector", "hybrid"] = "vector"
+    # None = use the RERANK_ENABLED setting, so reranking can be switched without touching code.
+    rerank: bool | None = None
 
 
 class SearchResult(BaseModel):
@@ -80,10 +83,13 @@ class SearchResult(BaseModel):
     content: str
     distance: float
     metadata: dict[str, Any]
+    rerank_score: float | None = None  # cross-encoder score; only when the search was reranked
 
 
 class SearchResponse(BaseModel):
     query: str
     k: int
+    mode: Literal["vector", "hybrid"]
+    rerank: bool
     search_time_ms: int
     results: list[SearchResult]
